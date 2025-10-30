@@ -1,0 +1,13 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*.so
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# n8n credentials (never commit secrets)
+credentials.json
+.settings/

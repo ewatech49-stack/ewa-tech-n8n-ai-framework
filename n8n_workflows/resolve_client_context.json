@@ -1,0 +1,120 @@
+{
+  "name": "Resolve Client Context - EWA TECH",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "resolve-client",
+        "options": {}
+      },
+      "name": "HTTP Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const input = $json[\"body\"] || {};\nconst identifier = (input.identifier || input.client_identifier || \"\").trim().toLowerCase();\nreturn [{ json: { identifier } }];"
+      },
+      "name": "Normalize Identifier",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "temperature": 0.2,
+        "additionalFields": {
+          "systemPrompt": "You are an assistant that suggests possible matches for a client identifier based on fuzzy match. Return up to 5 candidate names with a confidence from 0-1 and short reason.",
+          "prompt": "Given the identifier: {{ $json[\"identifier\"] }}, suggest up to 5 matching client names and a confidence score between 0 and 1 in JSON array format [{\"name\":\"...\",\"confidence\":0.9,\"reason\":\"...\"}, ...]."
+        }
+      },
+      "name": "AI Candidate Matcher",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "/* MOCK DATASET - replace with DB lookup */\nconst candidates = $json[\"body\"]?.length ? JSON.parse($json[\"body\"]) : [];\nconst dataset = [\n  { id: \"c001\", name: \"Acme Corporation\", email: \"contact@acme.example\" },\n  { id: \"c002\", name: \"Beta Solutions\", email: \"hello@beta.example\" },\n  { id: \"c003\", name: \"CardioPlus Connect\", email: \"info@cardioplus.example\" }\n];\n\nfunction scoreMatch(name, candidateName){\n  const a = name.toLowerCase();\n  const b = candidateName.toLowerCase();\n  return a === b ? 1 : (a.includes(b) || b.includes(a) ? 0.8 : 0.5);\n}\n\nlet best = null;\nfor (const c of candidates) {\n  for (const d of dataset) {\n    const s = scoreMatch(c.name, d.name);\n    if (!best || s > best.score) best = { datasetRow: d, candidate: c, score: s };\n  }\n}\n\nreturn [{ json: { best } }];"
+      },
+      "name": "Local Lookup (Function)",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        950,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "workflow",
+        "operation": "execute",
+        "workflowId": "={{$workflowId}}"
+      },
+      "name": "Return Result",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "HTTP Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Identifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Identifier": {
+      "main": [
+        [
+          {
+            "node": "AI Candidate Matcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Candidate Matcher": {
+      "main": [
+        [
+          {
+            "node": "Local Lookup (Function)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local Lookup (Function)": {
+      "main": [
+        [
+          {
+            "node": "Return Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
