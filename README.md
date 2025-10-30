@@ -45,6 +45,16 @@ This project is released under the MIT License. See `LICENSE`.
 
 ---
 
+---
+
+### 🧠 Powered by Dartnode Open Source Program
+
+This project is supported by the [**Dartnode Open Source Program**](https://dartnode.com/open-source).
+
+[![Powered by Dartnode](https://dartnode.com/assets/img/logo.png)](https://dartnode.com)
+
+---
+
 If you'd like:
 - I can tailor the workflows to specific credential names used in your n8n instance.
 - Add more real-world nodes (Google Sheets, Supabase, or other databases) and sample dataset tables.
